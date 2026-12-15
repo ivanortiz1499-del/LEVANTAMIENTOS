@@ -497,7 +497,8 @@ const SYM={
   tablero:{n:'Tablero',g:'ele',w:.6,h:.3},luminaria:{n:'Luminaria',g:'ele',w:.4,h:.4},contacto:{n:'Contacto',g:'ele',w:.3,h:.3},apagador:{n:'Apagador',g:'ele',w:.3,h:.3},
   salida:{n:'Salida especial',g:'ele',w:.35,h:.35},interruptor:{n:'Interruptor',g:'ele',w:.35,h:.35},medidor:{n:'Medidor',g:'ele',w:.35,h:.35},transformador:{n:'Transformador',g:'ele',w:.7,h:.4},
   wc:{n:'WC',g:'san',w:.4,h:.7},lavabo:{n:'Lavabo',g:'san',w:.5,h:.42},mingitorio:{n:'Mingitorio',g:'san',w:.4,h:.35},regadera:{n:'Regadera',g:'san',w:.9,h:.9},
-  tarja:{n:'Tarja',g:'san',w:.8,h:.5},lavadero:{n:'Lavadero',g:'san',w:.7,h:.6},calentador:{n:'Calentador',g:'san',w:.5,h:.5},coladera:{n:'Coladera',g:'san',w:.15,h:.15}
+  tarja:{n:'Tarja',g:'san',w:.8,h:.5},lavadero:{n:'Lavadero',g:'san',w:.7,h:.6},calentador:{n:'Calentador',g:'san',w:.5,h:.5},coladera:{n:'Coladera',g:'san',w:.15,h:.15},
+  estufa:{n:'Estufa',g:'coc',w:.76,h:.6},refri:{n:'Refrigerador',g:'coc',w:.9,h:.75},fregadero:{n:'Fregadero',g:'coc',w:1.2,h:.55},gabinete:{n:'Mueble bajo',g:'coc',w:1,h:.6},alacena:{n:'Alacena alta',g:'coc',w:1,h:.35},campana:{n:'Campana',g:'coc',w:.76,h:.5},lavavajillas:{n:'Lavavajillas',g:'coc',w:.6,h:.6},micro:{n:'Microondas',g:'coc',w:.5,h:.4},mesa:{n:'Mesa',g:'coc',w:1.2,h:.8}
 };
 /* dibuja símbolo en coords locales: caja centrada w×h (ya en px) */
 function drawSymbol(x,kind,w,h,ink,u){
@@ -522,6 +523,15 @@ function drawSymbol(x,kind,w,h,ink,u){
    case'lavadero':R(-hw,-hh,w,h);for(let i=1;i<5;i++){const yy=-hh+h*.12*i;L(-hw*.8,yy,hw*.8,yy)}R(-hw*.8,hh*.05,w*.8,h*.4);break;
    case'calentador':C(0,0,r);T('CA',r*.8);break;
    case'coladera':C(0,0,r);L(-r*.6,0,r*.6,0);L(0,-r*.6,0,r*.6);break;
+   case'estufa':R(-hw,-hh,w,h);[[-.5,-.45],[.5,-.45],[-.5,.4],[.5,.4]].forEach(([a,b])=>{C(a*hw,b*hh,r*.28);C(a*hw,b*hh,r*.12)});break;
+   case'refri':R(-hw,-hh,w,h);L(-hw,-hh*.55,hw,-hh*.55);T('R',r*.9);break;
+   case'fregadero':R(-hw,-hh,w,h);R(-hw*.88,-hh*.7,w*.4,h*.75);R(hw*.08,-hh*.7,w*.4,h*.75);C(-hw*.48,0,r*.08);C(hw*.48,0,r*.08);break;
+   case'gabinete':R(-hw,-hh,w,h);L(-hw,-hh*.6,hw,-hh*.6);L(-hw,hh,0,-hh*.6);L(0,-hh*.6,hw,hh);break;
+   case'alacena':x.save();x.setLineDash([Math.max(2,4*u),Math.max(2,3*u)]);R(-hw,-hh,w,h);L(-hw,-hh,hw,hh);x.restore();break;
+   case'campana':x.save();x.setLineDash([Math.max(2,4*u),Math.max(2,3*u)]);R(-hw,-hh,w,h);L(-hw,-hh,hw,hh);L(-hw,hh,hw,-hh);x.restore();break;
+   case'lavavajillas':R(-hw,-hh,w,h);T('LV',r*.7);break;
+   case'micro':R(-hw,-hh,w,h);R(-hw*.8,-hh*.6,w*.55,h*.6);C(hw*.6,0,r*.12);break;
+   case'mesa':{x.beginPath();x.roundRect?x.roundRect(-hw*.72,-hh*.62,w*.72,h*.62,r*.1):x.rect(-hw*.72,-hh*.62,w*.72,h*.62);x.stroke();const sw=Math.min(w,h)*.22;[[-.35,-1],[.35,-1],[-.35,1],[.35,1]].forEach(([a,b])=>x.strokeRect(a*hw-sw/2,b*(hh*.62+sw*.15)-(b<0?sw:0),sw,sw));break}
   }
 }
 
@@ -590,7 +600,7 @@ function render(ctx,v,W,H,o={}){
     ctx.restore();if(e.showLab!==false){const t=e.shape==='circ'?`Ø${f2(e.d||.3)}`:`${f2(e.b||.3)}×${f2(e.h||.3)}`;txt((e.clave?e.clave+' ':'')+t,{x:c.x,y:c.y+((e.shape==='circ'?e.d:Math.max(e.b,e.h))||.3)/2*v.s+9*u},0,9,mut)}}
 
   /* símbolos */
-  for(const e of elems.filter(e=>e.t==='sym')){const c=P_(e);ctx.save();ctx.translate(c.x,c.y);ctx.rotate((e.rot||0)*Math.PI/180);const col=SYM[e.kind]&&SYM[e.kind].g==='ele'?'#d1495b':(dark?'#7fc8ff':'#1565c0');drawSymbol(ctx,e.kind,(e.w||.4)*v.s,(e.h||.4)*v.s,col,u);ctx.restore();
+  for(const e of elems.filter(e=>e.t==='sym')){const c=P_(e);ctx.save();ctx.translate(c.x,c.y);ctx.rotate((e.rot||0)*Math.PI/180);const g=SYM[e.kind]&&SYM[e.kind].g;const col=g==='ele'?'#d1495b':g==='coc'?(dark?'#e0a96d':'#8a5a2b'):(dark?'#7fc8ff':'#1565c0');drawSymbol(ctx,e.kind,(e.w||.4)*v.s,(e.h||.4)*v.s,col,u);ctx.restore();
     if(e.kind==='tablero'&&e.nombre)txt(e.nombre,{x:c.x,y:c.y-(e.h||.3)/2*v.s-8*u},0,10,'#d1495b',700)}
 
   /* cotas automáticas y etiquetas de muro */
@@ -642,13 +652,14 @@ const TOOLS=[
  {id:'vano',n:'Vano',i:I('<path d="M3 9h5v6H3M21 9h-5v6h5M8 9h8M8 15h8" stroke-dasharray="2 2"/>')},
  {id:'ele',n:'Eléctrico',i:I('<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>'),sub:['tablero','luminaria','contacto','apagador','salida','interruptor','medidor','transformador','route']},
  {id:'san',n:'Baño',i:I('<rect x="7" y="3" width="10" height="5"/><ellipse cx="12" cy="15" rx="6" ry="6"/>'),sub:['wc','lavabo','mingitorio','regadera','tarja','lavadero','calentador','coladera']},
+ {id:'coc',n:'Cocina',i:I('<rect x="3" y="6" width="18" height="12"/><circle cx="8" cy="10" r="2"/><circle cx="16" cy="10" r="2"/><circle cx="8" cy="15" r="1.4"/><circle cx="16" cy="15" r="1.4"/>'),sub:['estufa','refri','fregadero','gabinete','alacena','campana','lavavajillas','micro','mesa']},
  {id:'area',n:'Área',i:I('<path d="M4 6l10-2 6 8-4 8-12-2z"/><path d="M7 12l5-5M8 17l9-9" opacity=".6"/>')},
  {id:'dim',n:'Cota',i:I('<path d="M3 8v8M21 8v8M3 12h18"/>')},
  {id:'text',n:'Texto',i:I('<path d="M5 6V4h14v2M12 4v16M9 20h6"/>')},
  {id:'arrow',n:'Flecha',i:I('<path d="M4 20 19 5M19 5h-8M19 5v8"/>')},
  {id:'obs',n:'Observación',i:I('<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/>')}
 ];
-let curSub={ele:'tablero',san:'wc'};
+let curSub={ele:'tablero',san:'wc',coc:'estufa'};
 function buildTools(){
   $('#tools').innerHTML=TOOLS.map(t=>`<button class="tb ${isTool(t)?'on':''}" data-t="${t.id}">${t.i}<span>${t.sub?esc(subName(curSub[t.id])):t.n}</span>${t.sub?'<i class="more"></i>':''}</button>`).join('');
   ['tSnap','tOrtho','tDims','tPen'].forEach((id,i)=>$('#'+id).classList.toggle('on',[SET.snap,SET.ortho,SET.dims,SET.penOnly][i]));
@@ -657,17 +668,17 @@ const subName=k=>k==='route'?'Trayectoria':SYM[k].n;
 const isTool=t=>t.sub?(tool==='sym:'+curSub[t.id]&&t.sub.includes(curSub[t.id]))||(t.id==='ele'&&tool==='route'&&curSub.ele==='route'):tool===t.id;
 $('#tools').onclick=e=>{const b=e.target.closest('.tb');if(!b)return;const t=TOOLS.find(x=>x.id===b.dataset.t);if(t.sub){if(isTool(t))openPalette(t,b);else setTool(curSub[t.id]==='route'?'route':'sym:'+curSub[t.id])}else setTool(t.id)};
 let palEl=null;function openPalette(t,b){closePalette();palEl=document.createElement('div');palEl.id='pal';palEl.innerHTML=t.sub.map(k=>`<button class="tb" data-k="${k}"><svg viewBox="-20 -20 40 40" style="width:34px;height:34px">${''}</svg><span>${esc(subName(k))}</span></button>`).join('');$('#cvw').appendChild(palEl);
-  palEl.querySelectorAll('svg').forEach((s,i)=>{const k=t.sub[i];const c=document.createElement('canvas');c.width=c.height=68;const x=c.getContext('2d');x.translate(34,34);if(k==='route'){x.setLineDash([6,4]);x.strokeStyle='#e07b00';x.lineWidth=3;x.beginPath();x.moveTo(-26,16);x.lineTo(0,-10);x.lineTo(26,10);x.stroke()}else{const S=SYM[k],sc=52/Math.max(S.w,S.h);drawSymbol(x,k,S.w*sc,S.h*sc,S.g==='ele'?'#d1495b':'#1565c0',1.6)}const im=new Image();im.src=c.toDataURL();im.style.cssText='width:34px;height:34px';s.replaceWith(im)});
+  palEl.querySelectorAll('svg').forEach((s,i)=>{const k=t.sub[i];const c=document.createElement('canvas');c.width=c.height=68;const x=c.getContext('2d');x.translate(34,34);if(k==='route'){x.setLineDash([6,4]);x.strokeStyle='#e07b00';x.lineWidth=3;x.beginPath();x.moveTo(-26,16);x.lineTo(0,-10);x.lineTo(26,10);x.stroke()}else{const S=SYM[k],sc=52/Math.max(S.w,S.h);drawSymbol(x,k,S.w*sc,S.h*sc,S.g==='ele'?'#d1495b':S.g==='coc'?'#8a5a2b':'#1565c0',1.6)}const im=new Image();im.src=c.toDataURL();im.style.cssText='width:34px;height:34px';s.replaceWith(im)});
   const r=b.getBoundingClientRect(),w=$('#cvw').getBoundingClientRect();palEl.style.left=Math.max(4,Math.min(r.right-w.left+4,w.width-270))+'px';palEl.style.top=Math.max(4,Math.min(r.top-w.top,w.height-palEl.offsetHeight-4))+'px';
   if(r.top>w.bottom-10){palEl.style.top=Math.max(4,w.height-palEl.offsetHeight-8)+'px';palEl.style.left=Math.max(4,Math.min(r.left-w.left,w.width-270))+'px'}
   palEl.onclick=e=>{const x=e.target.closest('[data-k]');if(!x)return;curSub[t.id]=x.dataset.k;closePalette();setTool(x.dataset.k==='route'?'route':'sym:'+x.dataset.k)}}
 function closePalette(){if(palEl){palEl.remove();palEl=null}}
 
-const HINTS={select:'Toca un elemento para editarlo. Arrastra para moverlo. Con dos dedos mueves y haces zoom.',wall:'Toca inicio y fin, o traza con el S Pen y se endereza. Puedes escribir la longitud arriba.',arc:'Toca inicio, fin y luego un punto de la curva.',col:'Toca donde va la columna.',door:'Toca sobre un muro recto.',win:'Toca sobre un muro recto.',vano:'Toca sobre un muro recto.',route:'Toca los puntos de la trayectoria. "Terminar" para cerrar.',area:'Toca los vértices. Toca el primero o "Terminar" para cerrar.',dim:'Toca dos puntos para acotar.',text:'Toca donde va el texto.',arrow:'Toca inicio y punta de la flecha.',obs:'Toca donde está el daño u observación.'};
+const HINTS={select:'Toca un elemento para editarlo (con cualquier herramienta, déjalo presionado). Arrastra para moverlo. Con dos dedos mueves y haces zoom.',wall:'Toca inicio y fin, o traza con el S Pen y se endereza. Puedes escribir la longitud arriba.',arc:'Toca inicio, fin y luego un punto de la curva.',col:'Toca donde va la columna.',door:'Toca sobre un muro recto.',win:'Toca sobre un muro recto.',vano:'Toca sobre un muro recto.',route:'Toca los puntos de la trayectoria. "Terminar" para cerrar.',area:'Toca los vértices. Toca el primero o "Terminar" para cerrar.',dim:'Toca dos puntos para acotar.',text:'Toca donde va el texto.',arrow:'Toca inicio y punta de la flecha.',obs:'Toca donde está el daño u observación.'};
 function setTool(t){tool=t;temp=null;closePalette();if(t!=='select')selectEl(null);buildTools();
   $('#lenbox').classList.toggle('hide',!(t==='wall'));
   const lb=$('#lenbox');if(t==='route'||t==='area'){lb.classList.remove('hide');lb.querySelectorAll('input,.lb,[data-dir],#lenOk').forEach(x=>x.classList.add('hide'))}else lb.querySelectorAll('input,.lb,[data-dir],#lenOk').forEach(x=>x.classList.remove('hide'));
-  $('#hint').textContent=t.startsWith('sym:')?`Toca donde va: ${SYM[t.slice(4)].n}.`:HINTS[t]||'';if(t.startsWith('sym:')||t==='route')$('#hint').textContent+=' Toca otra vez el botón para elegir otro símbolo.';redraw()}
+  $('#hint').textContent=t.startsWith('sym:')?`Toca donde va: ${SYM[t.slice(4)].n}.`:HINTS[t]||'';if(t.startsWith('sym:')||t==='route')$('#hint').textContent+=' Toca otra vez el botón para elegir otro símbolo.';if(t!=='select')$('#hint').textContent+=' Deja presionado un elemento para editarlo.';redraw()}
 
 /* ---- vista ---- */
 function resize(){const r=$('#cvw').getBoundingClientRect();dpr=Math.min(3,window.devicePixelRatio||1);CW=r.width;CH=r.height;cv.width=Math.round(CW*dpr);cv.height=Math.round(CH*dpr);redraw()}
@@ -755,13 +766,14 @@ function drawOverlay(ctx,P_,txt,u){
   ctx.restore()}
 
 /* ---- punteros ---- */
-const ptrs=new Map();let gest=null,drag=null,down=null;
+const ptrs=new Map();let gest=null,drag=null,down=null,lpT=0;
 const evPt=e=>{const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
 cv.addEventListener('pointerdown',e=>{closePalette();cv.setPointerCapture(e.pointerId);const sp=evPt(e);ptrs.set(e.pointerId,{sp,type:e.pointerType});if(e.pointerType==='pen')lastPenT=Date.now();
   if(e.pointerType==='touch'&&ptrs.size>=2){/* gesto 2 dedos */const [a,b]=[...ptrs.values()].filter(p=>p.type==='touch');if(a&&b){gest={d:G.dist(a.sp,b.sp),c:{x:(a.sp.x+b.sp.x)/2,y:(a.sp.y+b.sp.y)/2},v:clone(view)};if(down&&down.undoPushed&&drag){/* revertir arrastre */}down=null;drag=null;if(temp&&temp.k==='free')temp=null;redraw()}return}
   const touchPans=e.pointerType==='touch'&&(SET.penOnly||Date.now()-lastPenT<4000&&SET.penOnly);
   if(e.button===1||e.button===2||touchPans){down={sp,pan:true,v:clone(view),id:e.pointerId};return}
   const raw=S2W(sp);down={sp,raw,t:Date.now(),id:e.pointerId,moved:false,type:e.pointerType};
+  clearTimeout(lpT);if(tool!=='select'){const d0=down;lpT=setTimeout(()=>{if(down!==d0||d0.moved)return;const hit=hitTest(d0.raw);if(!hit)return;d0.long=true;down=null;if(temp&&temp.k==='free')temp=null;if(temp&&temp.k==='wall'){temp.c=null}const keep=temp;setTool('select');temp=null;selectEl(hit);try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}toast('Editando: '+(TNAME[hit.t]||'elemento')+(hit.t==='sym'?' – '+SYM[hit.kind].n:''))},550)}
   if(tool==='select'){const h=sel&&handlesOf(sel).find(h=>G.dist(W2S(h.p),sp)<22);if(h){down.handle=h;return}const hit=hitTest(raw);if(hit&&hit===sel){down.body=true}else if(hit){selectEl(hit);down.body=true}else{down.pan=true;down.v=clone(view);down.desel=true}}
   if(tool==='wall'&&(!temp||!temp.a)){down.freeStart=snapPt(raw)}
   if(tool==='wall'&&temp&&temp.a){temp.c=raw;redraw()}
@@ -770,14 +782,14 @@ cv.addEventListener('pointermove',e=>{const sp=evPt(e);const pp=ptrs.get(e.point
   if(gest){const ts=[...ptrs.values()].filter(p=>p.type==='touch');if(ts.length>=2){const [a,b]=ts,d=G.dist(a.sp,b.sp),c={x:(a.sp.x+b.sp.x)/2,y:(a.sp.y+b.sp.y)/2};const k=d/(gest.d||1);const v0=gest.v;view.s=Math.max(1,Math.min(1500,v0.s*k));const w=S2W(gest.c,v0);view.ox=c.x-w.x*view.s;view.oy=c.y-w.y*view.s;redraw();saveViewSoon()}return}
   if(!down){/* hover del S Pen o mouse */if(temp){temp.c=S2W(sp);if(temp.k==='wall'||temp.k==='arc')temp.c=snapPt(temp.c);redraw()}return}
   if(e.pointerId!==down.id)return;
-  const dpx=G.dist(sp,down.sp);if(dpx>8)down.moved=true;
+  const dpx=G.dist(sp,down.sp);if(dpx>8){down.moved=true;clearTimeout(lpT)}
   if(down.pan){if(down.moved){view.ox=down.v.ox+(sp.x-down.sp.x);view.oy=down.v.oy+(sp.y-down.sp.y);redraw();saveViewSoon()}return}
   const raw=S2W(sp);
   if(tool==='select'&&sel&&down.moved){if(!down.undo){snap0();down.undo=true;down.orig=clone(sel);down.attached=sel.t==='wall'?attachedEnds(sel):[]}dragSel(raw);return}
   if(tool==='wall'&&down.freeStart&&dpx>18){const a=down.freeStart;let b=orthoFrom(a,snapPt(raw));temp={k:'free',a,b,raw:(temp&&temp.raw||[a]).concat([raw])};redraw();return}
   if(temp&&(temp.k==='wall'||temp.k==='arc'||temp.pts)){temp.c=temp.k==='wall'||temp.k==='arc'?snapPt(raw):raw;redraw()}
 });
-function endPtr(e){ptrs.delete(e.pointerId);if(gest){if([...ptrs.values()].filter(p=>p.type==='touch').length<2)gest=null;down=null;return}
+function endPtr(e){clearTimeout(lpT);ptrs.delete(e.pointerId);if(gest){if([...ptrs.values()].filter(p=>p.type==='touch').length<2)gest=null;down=null;return}
   if(!down||e.pointerId!==down.id)return;const d=down;down=null;const sp=evPt(e);const raw=S2W(sp);
   if(d.pan){if(!d.moved&&d.desel)selectEl(null);return}
   if(tool==='select'){if(d.undo)changed();return}
@@ -797,7 +809,7 @@ function dragSel(raw){const d=down,e=sel,o0=d.orig;const delta=G.sub(raw,d.raw);
     if(e.t==='wall'&&(k==='a'||k==='b')){let p=snapPt(raw,{skip:[e.a,e.b]});const other=k==='a'?e.b:e.a;if(!e.m)p=orthoFrom(other,p);e[k]={x:p.x,y:p.y};d.attached.filter(x=>x.of===k).forEach(x=>{x.o[x.k]={x:p.x,y:p.y}})}
     else if(e.t==='wall'&&k==='m'){e.m={x:raw.x,y:raw.y}}
     else if(k.startsWith('v')){const i=+k.slice(1);const p=snapPt(raw,{skip:[e.pts[i]]});e.pts[i]={x:p.x,y:p.y}}
-    else if(k==='rot'){let a=Math.atan2(raw.y-e.y,raw.x-e.x)*180/Math.PI+90;a=Math.round(a/15)*15;e.rot=((a%360)+360)%360}
+    else if(k==='rot'){let a=Math.atan2(raw.y-e.y,raw.x-e.x)*180/Math.PI+90;const s45=Math.round(a/45)*45;a=Math.abs(a-s45)<4?s45:Math.round(a);e.rot=((a%360)+360)%360;$('#hint').textContent='Giro: '+e.rot+'°'}
     else if(k==='size'){const r=-(e.rot||0)*Math.PI/180;const l=G.rot(raw,{x:e.x,y:e.y},r);e.w=Math.max(.05,Math.round(Math.abs(l.x-e.x)*2*100)/100);e.h=Math.max(.05,Math.round(Math.abs(l.y-e.y)*2*100)/100)}
     redraw();renderPropsSoon();return}
   if(e.t==='wall'){const dd=SET.snap?{x:Math.round(delta.x/SET.grid)*SET.grid,y:Math.round(delta.y/SET.grid)*SET.grid}:delta;e.a=G.add(o0.a,dd);e.b=G.add(o0.b,dd);if(o0.m)e.m=G.add(o0.m,dd)}
@@ -820,7 +832,7 @@ const info=t=>`<div style="font-size:14px;color:var(--mut)">${t}</div>`;
 const DL=`<datalist id="dlMatP"><option>Madera</option><option>Metálica</option><option>Aluminio</option><option>Vidrio</option><option>Multipanel</option><option>Herrería</option><option>Tambor</option></datalist><datalist id="dlMatV"><option>Aluminio</option><option>Herrería</option><option>PVC</option><option>Madera</option></datalist><datalist id="dlVolt"><option>127 V</option><option>220 V</option><option>220/127 V</option><option>440 V</option><option>480/277 V</option><option>13.2 kV</option><option>23 kV</option><option>34.5 kV</option></datalist>`;
 function wallNet(w){if(w.h1==null)return null;const L=wallLen(w),h=(w.h1+(w.h2!=null?w.h2:w.h1))/2;let gross=L*h,op=0;for(const o of PL.elems)if((o.t==='door'||o.t==='win'||o.t==='vano')&&o.wall===w.id)op+=o.w*(o.h!=null?o.h:0);return{gross,op,net:Math.max(0,gross-op)}}
 function renderProps(){const el=$('#props');const e=sel;if(!e){el.classList.add('hide');el.innerHTML='';$('#cvw').classList.remove('pon');return}
-  const st=el.scrollTop;el.classList.remove('hide');$('#cvw').classList.add('pon');let h=`<h2>${esc(TNAME[e.t]||'Elemento')}${e.t==='sym'?': '+esc(SYM[e.kind].n):''}<button class="btn x" id="prX" style="min-height:44px;padding:0 12px">✕</button></h2>`;
+  const st=el.scrollTop;el.classList.remove('hide');$('#cvw').classList.add('pon');let h=`<h2>${e.t==='sym'?esc(({ele:'Eléctrico',san:'Baño',coc:'Cocina'})[SYM[e.kind].g]+': '+SYM[e.kind].n):esc(TNAME[e.t]||'Elemento')}<button class="btn x" id="prX" style="min-height:44px;padding:0 12px">✕</button></h2>`;
   if(e.t==='wall'){const wt=wallType(e.wtype),L=wallLen(e);const nn=wallNet(e);
     h+=fS('Tipo de muro','wtype',e.wtype,SET.wallTypes.map(w=>[w.id,w.n]));
     if(wt.h!=='line')h+=`<div class="fld"><label>Espesor (m)</label>${fSeg('th',e.th,SET.thick.map(t=>[t,Math.round(t*100)+' cm']))}<input data-k="th" data-ty="n" inputmode="decimal" value="${f2(e.th)}" style="margin-top:6px"></div>`;
@@ -832,14 +844,14 @@ function renderProps(){const el=$('#props');const e=sel;if(!e){el.classList.add(
     h+=`<div class="acts"><button class="btn" data-a="split">Dividir a la mitad</button><button class="btn" data-a="dup">Duplicar</button><button class="btn" data-a="rot">Girar 90°</button></div>`}
   if(e.t==='col'){h+=fS('Tipo de columna','ctype',e.ctype,SET.colTypes.map(w=>[w.id,w.n]))+`<div class="fld"><label>Forma</label>${fSeg('shape',e.shape,[['rect','Rectangular'],['circ','Circular']])}</div>`;
     h+=e.shape==='circ'?fN('Diámetro (m)','d',e.d):`<div class="row2">${fN('Base b (m)','b',e.b)}${fN('Peralte h (m)','h',e.h)}</div>`;
-    h+=`<div class="row2">${fT('Clave','clave',e.clave,'C-1')}${fN('Giro (°)','rot',e.rot)}</div>`+fN('Altura (m)','alt',e.alt,'opcional')+fC('Mostrar medidas en el plano','showLab',e.showLab!==false)+fT('Nota','nota',e.nota)+`<div class="acts"><button class="btn" data-a="dup">Duplicar</button><button class="btn" data-a="rot">Girar 90°</button></div>`}
+    h+=`<div class="row2">${fT('Clave','clave',e.clave,'C-1')}${fN('Giro (°)','rot',e.rot)}</div><div class="acts"><button class="btn" data-a="rotm">↺ −15°</button><button class="btn" data-a="rotp">↻ +15°</button></div>`+fN('Altura (m)','alt',e.alt,'opcional')+fC('Mostrar medidas en el plano','showLab',e.showLab!==false)+fT('Nota','nota',e.nota)+`<div class="acts"><button class="btn" data-a="dup">Duplicar</button><button class="btn" data-a="rot">Girar 90°</button></div>`}
   if(e.t==='door'||e.t==='win'||e.t==='vano'){const w=PL.elems.find(x=>x.id===e.wall);
     h+=`<div class="row2">${fN('Ancho (m)','w',e.w)}${fN('Alto (m)','h',e.h,'opcional')}</div>`;
     if(e.t==='door')h+=fS('Tipo','kind',e.kind,[['abatible','Abatible'],['corrediza','Corrediza'],['doble','Doble'],['cortina','Cortina metálica'],['porton','Portón']])+fT('Material','mat',e.mat,'Ej. Metálica','dlMatP')+`<div class="fld"><label>Abre hacia</label>${fSeg('side',e.side||1,[[1,'Lado A'],[-1,'Lado B']])}</div>`+(e.kind==='abatible'?`<div class="fld"><label>Bisagra</label>${fSeg('hinge',e.hinge||'a',[['a','Extremo 1'],['b','Extremo 2']])}</div>`:'');
     if(e.t==='win')h+=fN('Antepecho (m)','sill',e.sill,'opcional')+fS('Tipo','kind',e.kind,[['fija','Fija'],['corrediza','Corrediza'],['abatible','Abatible']])+fT('Material','mat',e.mat,'Ej. Aluminio','dlMatV');
     h+=fN('Posición desde el inicio del muro (m)','pos',w?e.pos-e.w/2:null)+fC('Mostrar medidas en el plano','showLab',e.showLab!==false)+fT('Nota','nota',e.nota)+`<div class="acts"><button class="btn" data-a="dup">Duplicar</button></div>`}
   if(e.t==='sym'){if(e.kind==='tablero')h+=fT('Nombre','nombre',e.nombre,'Ej. TD-1')+fS('Tipo','tipo',e.tipo,['Centro de carga','Tablero de distribución','Interruptor general','Tablero de fuerza','Tablero de alumbrado'])+`<div class="row2">${fN('Circuitos / polos','circ',e.circ)}${fT('Voltaje','volt',e.volt,'','dlVolt')}</div><div class="row2">${fT('Marca','marca',e.marca)}${fN('Altura de montaje (m)','hm',e.hm)}</div>`;
-    h+=`<div class="row3">${fN('Ancho (m)','w',e.w)}${fN('Largo (m)','h',e.h)}${fN('Giro (°)','rot',e.rot)}</div>`+info('Arrastra el punto amarillo para cambiar el tamaño y el azul para girar.')+fT('Nota','nota',e.nota)+`<div class="acts"><button class="btn" data-a="dup">Duplicar</button><button class="btn" data-a="rot">Girar 90°</button></div>`}
+    h+=`<div class="row3">${fN('Ancho (m)','w',e.w)}${fN('Largo (m)','h',e.h)}${fN('Giro (°)','rot',e.rot)}</div>`+info('Arrastra el punto amarillo para cambiar el tamaño y el azul para girar libremente (se detiene en 0°, 45°, 90°…).')+`<div class="acts"><button class="btn" data-a="rotm">↺ −15°</button><button class="btn" data-a="rotp">↻ +15°</button></div>`+fT('Nota','nota',e.nota)+`<div class="acts"><button class="btn" data-a="dup">Duplicar</button><button class="btn" data-a="rot">Girar 90°</button></div>`}
   if(e.t==='route'){let L=0;for(let i=0;i<e.pts.length-1;i++)L+=G.dist(e.pts[i],e.pts[i+1]);h+=info(`${e.pts.length} puntos · longitud ${f2(L)} m`)+fT('Nota (se muestra en el plano)','nota',e.nota,'Ej. Tubería conduit 3/4"')}
   if(e.t==='area'){const a=G.area(e.pts);let per=0;e.pts.forEach((p,i)=>per+=G.dist(p,e.pts[(i+1)%e.pts.length]));h+=fT('Nombre','nombre',e.nombre,'Ej. Techo nave 1')+fS('Tipo de techo / área','rtype',e.rtype,SET.roofTypes.map(w=>[w.id,w.n]))+fC('Mostrar tipo en el plano','showType',e.showType!==false)+info(`Área <b>${f2(a)} m²</b> · perímetro ${f2(per)} m · ${e.pts.length} vértices`)+fT('Nota','nota',e.nota)+`<div class="acts"><button class="btn" data-a="dup">Duplicar</button></div>`}
   if(e.t==='dim')h+=info(`Distancia ${f2(G.dist(e.pts[0],e.pts[1]))} m`)+fN('Separación de la línea (px)','off',e.off??18);
@@ -858,6 +870,7 @@ $('#props').addEventListener('click',async e=>{if(e.target.id==='prX')return sel
   if(k==='photo'){const fs=await pickFile('image/*',true);if(!fs||!fs.length)return;P.fotos=P.fotos||{};snap0();sel.photos=sel.photos||[];for(const f of fs){const d=await shrinkImage(await readAsDataURL(f),1280,.72);if(!d)continue;const id=uid();P.fotos[id]=d;sel.photos.push(id)}changed();renderProps();return}
   if(k==='dup'){snap0();const c=clone(sel);c.id=uid();c.photos=[];const off=0.5;if(c.t==='wall'){c.a=G.add(c.a,{x:off,y:off});c.b=G.add(c.b,{x:off,y:off});if(c.m)c.m=G.add(c.m,{x:off,y:off})}else if(c.pts)c.pts=c.pts.map(p=>G.add(p,{x:off,y:off}));else if(c.t==='door'||c.t==='win'||c.t==='vano'){const w=PL.elems.find(x=>x.id===c.wall);c.pos=Math.min(G.dist(w.a,w.b)-c.w/2,c.pos+c.w+0.3)}else{c.x+=off;c.y+=off}PL.elems.push(c);changed();selectEl(c);return}
   if(k==='rot'){snap0();if(sel.t==='wall'){const m=G.mul(G.add(sel.a,sel.b),.5);sel.a=G.rot(sel.a,m,Math.PI/2);sel.b=G.rot(sel.b,m,Math.PI/2);if(sel.m)sel.m=G.rot(sel.m,m,Math.PI/2)}else sel.rot=((sel.rot||0)+90)%360;changed();renderProps();return}
+  if(k==='rotm'||k==='rotp'){snap0();sel.rot=(((sel.rot||0)+(k==='rotp'?15:-15))%360+360)%360;changed();renderProps();return}
   if(k==='split'&&sel.t==='wall'&&!sel.m){snap0();const m=G.mul(G.add(sel.a,sel.b),.5);const c=clone(sel);c.id=uid();c.a={...m};sel.b={...m};const L1=G.dist(sel.a,sel.b);PL.elems.filter(o=>o.wall===sel.id&&o.pos>L1).forEach(o=>{o.wall=c.id;o.pos-=L1});PL.elems.push(c);changed();renderProps()}
 });
 function applyProp(k,v){const e=sel;snap0();
@@ -897,6 +910,7 @@ function quantities(pl){const E=pl.elems,S=[];const wallsNo=new Map();
   const ce=cnt('ele');if(ce.length)S.push({t:'Conteo eléctrico',h:['Elemento','Cantidad'],r:ce,w:[60,30],xlsOnly:true});
   const rt=E.filter(e=>e.t==='route');if(rt.length)S.push({t:'Trayectorias eléctricas',h:['#','Longitud (m)','Nota'],r:rt.map((r,i)=>{let L=0;for(let k=0;k<r.pts.length-1;k++)L+=G.dist(r.pts[k],r.pts[k+1]);return['T-'+(i+1),f2(L),r.nota||'']}),w:[16,30,90],xlsOnly:true});
   const cs=cnt('san');if(cs.length)S.push({t:'Muebles de baño',h:['Mueble','Cantidad'],r:cs,w:[60,30],xlsOnly:true});
+  const ck=cnt('coc');if(ck.length)S.push({t:'Muebles de cocina',h:['Mueble','Cantidad'],r:ck,w:[60,30],xlsOnly:true});
   const ar=E.filter(e=>e.t==='area'&&e.pts.length>2);if(ar.length){const rows=ar.map(a=>{let per=0;a.pts.forEach((p,i)=>per+=G.dist(p,a.pts[(i+1)%a.pts.length]));return[a.nombre||'',roofType(a.rtype).n,f2(G.area(a.pts)),f2(per),a.nota||'']});rows.push(['TOTAL','',f2(ar.reduce((s,a)=>s+G.area(a.pts),0)),'','']);S.push({t:'Áreas',h:['Nombre','Tipo','Área (m²)','Perímetro (m)','Nota'],r:rows,w:[40,36,26,26,60]})}
   const ob=E.filter(e=>e.t==='obs');if(ob.length)S.push({t:'Observaciones',h:['#','Categoría','Descripción','Fotos'],r:ob.sort((a,b)=>(a.n||0)-(b.n||0)).map(o=>[String(o.n),o.cat||'',o.desc||'',String((o.photos||[]).length)]),w:[12,30,120,16]});
   return S}
@@ -995,8 +1009,8 @@ function buildDXF(pl){const out=['0','SECTION','2','ENTITIES'];const Y=y=>-y;con
       if(o.kind==='doble'||o.kind==='porton'){leaf(r.p1,1,o.w/2);leaf(r.p2,-1,o.w/2)}else if(o.kind==='corrediza'||o.kind==='cortina'){LINE(L,G.add(r.p1,G.mul(r.n,t*side*1.4)),G.add(r.p2,G.mul(r.n,t*side*1.4)),'4')}else leaf(o.hinge==='b'?r.p2:r.p1,o.hinge==='b'?-1:1,o.w)}
     const lab=(o.t==='win'?'V ':o.t==='door'?'P ':'')+f2(o.w)+(o.h!=null?'x'+f2(o.h):'');TEXT(L,G.add(r.c,G.mul(r.n,-(t+th))),th*.8,lab,rdAng(Math.atan2(r.d.y,r.d.x)))}
   for(const c of E.filter(e=>e.t==='col')){if(c.shape==='circ')CIRCLE('COLUMNAS',c,(c.d||.3)/2,'2');else{const r=(c.rot||0)*Math.PI/180,hb=(c.b||.3)/2,hh=(c.h||.3)/2;const pts=[[-hb,-hh],[hb,-hh],[hb,hh],[-hb,hh]].map(([x,y])=>G.rot({x:c.x+x,y:c.y+y},c,r));PL_('COLUMNAS',pts,true,'2');LINE('COLUMNAS',pts[0],pts[2],'2');LINE('COLUMNAS',pts[1],pts[3],'2')}if(c.clave)TEXT('COLUMNAS',{x:c.x,y:c.y+(c.h||c.d||.3)/2+th},th*.8,c.clave,0,'2')}
-  const CODE={tablero:'TAB',luminaria:'LUM',contacto:'CONT',apagador:'S',salida:'SE',interruptor:'INT',medidor:'MED',transformador:'TR',wc:'WC',lavabo:'LAV',mingitorio:'MING',regadera:'REG',tarja:'TAR',lavadero:'LVD',calentador:'CA',coladera:'COL'};
-  for(const s of E.filter(e=>e.t==='sym')){const g=SYM[s.kind].g==='ele';const L=g?'ELECTRICO':'SANITARIOS',col=g?'1':'4';const r=(s.rot||0)*Math.PI/180,hw=(s.w||.4)/2,hh=(s.h||.4)/2;
+  const CODE={tablero:'TAB',luminaria:'LUM',contacto:'CONT',apagador:'S',salida:'SE',interruptor:'INT',medidor:'MED',transformador:'TR',wc:'WC',lavabo:'LAV',mingitorio:'MING',regadera:'REG',tarja:'TAR',lavadero:'LVD',calentador:'CA',coladera:'COL',estufa:'EST',refri:'REF',fregadero:'FREG',gabinete:'MB',alacena:'AL',campana:'CAMP',lavavajillas:'LV',micro:'MO',mesa:'MESA'};
+  for(const s of E.filter(e=>e.t==='sym')){const gg=SYM[s.kind].g,g=gg==='ele';const L=g?'ELECTRICO':gg==='coc'?'COCINA':'SANITARIOS',col=g?'1':gg==='coc'?'32':'4';const r=(s.rot||0)*Math.PI/180,hw=(s.w||.4)/2,hh=(s.h||.4)/2;
     if(['luminaria','contacto','medidor','calentador','coladera'].includes(s.kind)){CIRCLE(L,s,Math.min(hw,hh),col);if(s.kind==='luminaria'){const k=Math.min(hw,hh)*.7;LINE(L,G.rot({x:s.x-k,y:s.y-k},s,r),G.rot({x:s.x+k,y:s.y+k},s,r),col);LINE(L,G.rot({x:s.x-k,y:s.y+k},s,r),G.rot({x:s.x+k,y:s.y-k},s,r),col)}}
     else{const pts=[[-hw,-hh],[hw,-hh],[hw,hh],[-hw,hh]].map(([x,y])=>G.rot({x:s.x+x,y:s.y+y},s,r));PL_(L,pts,true,col);if(s.kind==='tablero')LINE(L,pts[3],pts[1],col);if(s.kind==='regadera'){LINE(L,pts[0],pts[2],col);LINE(L,pts[1],pts[3],col)}}
     TEXT(L,{x:s.x,y:s.y+hh+th*.9},th*.7,CODE[s.kind]+(s.nombre?' '+s.nombre:''),0,col)}
