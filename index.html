@@ -563,7 +563,12 @@ function render(ctx,v,W,H,o={}){
     if(e.pts.length>2){ctx.fillStyle=pattern(ctx,rt.c,'stripe',dark,3*u);ctx.fill()}ctx.strokeStyle=rt.c;ctx.lineWidth=2.5*u;ctx.stroke();
     if(e.pts.length>2){const c=P_(G.centroid(e.pts));const a=G.area(e.pts);const lines=[e.nombre,`Área: ${f2(a)} m²`,e.showType!==false?rt.n:''].filter(Boolean);lines.forEach((l,i)=>txt(l,{x:c.x,y:c.y+(i-(lines.length-1)/2)*16*u},0,i===lines.length-1&&e.showType!==false&&lines.length>1?11:13,ink,i==1||!e.nombre&&i==0?800:600))}}
   /* trayectorias */
-  for(const e of elems.filter(e=>e.t==='route'&&e.pts.length>1)){ctx.save();ctx.setLineDash([8*u,5*u]);ctx.strokeStyle='#e07b00';ctx.lineWidth=2*u;ctx.beginPath();e.pts.map(P_).forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();ctx.restore();if(e.nota){const a=P_(e.pts[0]),b=P_(e.pts[1]);txt(e.nota,{x:(a.x+b.x)/2,y:(a.y+b.y)/2-10*u},readAng(Math.atan2(b.y-a.y,b.x-a.x)),10,'#e07b00')}}
+  syncLinks(elems);
+  for(const e of elems.filter(e=>e.t==='route'&&e.pts.length>1)){const col=e.color||'#e07b00';ctx.save();ctx.setLineDash([8*u,5*u]);ctx.strokeStyle=col;ctx.lineWidth=(e.lw||2)*u;ctx.beginPath();
+    for(let i=0;i<e.pts.length-1;i++){let a=e.pts[i],b=e.pts[i+1];const d=G.norm(G.sub(b,a)),L=G.dist(a,b);const ra=linkR(elems,e,i),rb=linkR(elems,e,i+1);if(ra+rb>=L)continue;a=G.add(a,G.mul(d,ra));b=G.sub(b,G.mul(d,rb));const A=P_(a),B=P_(b);ctx.moveTo(A.x,A.y);ctx.lineTo(B.x,B.y)}
+    ctx.stroke();ctx.restore();
+    if(e.links)e.links.forEach((l,i)=>{if(!l)return;const s=elems.find(x=>x.id===l);if(!s)return;const r=linkR(elems,e,i);const p=e.pts[i],q=e.pts[i?i-1:1];if(!q)return;const d=G.norm(G.sub(q,p));const P2=P_(G.add(p,G.mul(d,r)));ctx.fillStyle=col;ctx.beginPath();ctx.arc(P2.x,P2.y,2.6*u,0,7);ctx.fill()});
+    if(e.nota){const a=P_(e.pts[0]),b=P_(e.pts[1]);txt(e.nota,{x:(a.x+b.x)/2,y:(a.y+b.y)/2-10*u},readAng(Math.atan2(b.y-a.y,b.x-a.x)),10,col)}}
 
   /* muros */
   const walls=elems.filter(e=>e.t==='wall');
@@ -600,8 +605,8 @@ function render(ctx,v,W,H,o={}){
     ctx.restore();if(e.showLab!==false){const t=e.shape==='circ'?`Ø${f2(e.d||.3)}`:`${f2(e.b||.3)}×${f2(e.h||.3)}`;txt((e.clave?e.clave+' ':'')+t,{x:c.x,y:c.y+((e.shape==='circ'?e.d:Math.max(e.b,e.h))||.3)/2*v.s+9*u},0,9,mut)}}
 
   /* símbolos */
-  for(const e of elems.filter(e=>e.t==='sym')){const c=P_(e);ctx.save();ctx.translate(c.x,c.y);ctx.rotate((e.rot||0)*Math.PI/180);const g=SYM[e.kind]&&SYM[e.kind].g;const col=g==='ele'?'#d1495b':g==='coc'?(dark?'#e0a96d':'#8a5a2b'):(dark?'#7fc8ff':'#1565c0');drawSymbol(ctx,e.kind,(e.w||.4)*v.s,(e.h||.4)*v.s,col,u);ctx.restore();
-    if(e.kind==='tablero'&&e.nombre)txt(e.nombre,{x:c.x,y:c.y-(e.h||.3)/2*v.s-8*u},0,10,'#d1495b',700)}
+  for(const e of elems.filter(e=>e.t==='sym')){const c=P_(e);ctx.save();ctx.translate(c.x,c.y);ctx.rotate((e.rot||0)*Math.PI/180);const g=SYM[e.kind]&&SYM[e.kind].g;const col=e.color||(g==='ele'?'#d1495b':g==='coc'?(dark?'#e0a96d':'#8a5a2b'):(dark?'#7fc8ff':'#1565c0'));drawSymbol(ctx,e.kind,(e.w||.4)*v.s,(e.h||.4)*v.s,col,u);ctx.restore();
+    if(e.kind==='tablero'&&e.nombre)txt(e.nombre,{x:c.x,y:c.y-(e.h||.3)/2*v.s-8*u},0,10,e.color||'#d1495b',700)}
 
   /* cotas automáticas y etiquetas de muro */
   let dimMode=o.dims!=null?o.dims:(SET.dims?(SET.dimMode||'both'):false);if(dimMode===true)dimMode='both';const showDims=!!dimMode;if(!o.print)dimHits.length=0;
@@ -634,6 +639,9 @@ function render(ctx,v,W,H,o={}){
   if(o.after)o.after(ctx,P_,txt,u);
   ctx.restore();
 }
+/* trayectorias conectadas a símbolos */
+function syncLinks(elems){for(const r of elems){if(r.t!=='route'||!r.links)continue;r.links.forEach((l,i)=>{if(!l)return;const s=elems.find(x=>x.id===l);if(s&&r.pts[i]){r.pts[i]={x:s.x,y:s.y}}})}}
+function linkR(elems,r,i){const l=r.links&&r.links[i];if(!l)return 0;const s=elems.find(x=>x.id===l);if(!s)return 0;return Math.min(s.w||.3,s.h||.3)/2}
 function bboxOf(elems){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const add=p=>{x0=Math.min(x0,p.x);y0=Math.min(y0,p.y);x1=Math.max(x1,p.x);y1=Math.max(y1,p.y)};
   for(const e of elems){if(e.t==='wall'){add(e.a);add(e.b);if(e.m){const A=arcOf(e);if(A){add(e.m);[0,1,2,3].forEach(i=>{const an=i*Math.PI/2;/* puntos extremos dentro del barrido */let d=an-A.a0;if(!A.inc)d=-d;d%=2*Math.PI;if(d<0)d+=2*Math.PI;if(d<=A.sweep)add({x:A.c.x+A.r*Math.cos(an),y:A.c.y+A.r*Math.sin(an)})})}}}
     else if(e.pts)e.pts.forEach(add);else if(e.x!=null){const r=Math.max(e.w||e.b||e.d||.3,e.h||.3)/2;add({x:e.x-r,y:e.y-r});add({x:e.x+r,y:e.y+r})}}
@@ -676,7 +684,7 @@ let palEl=null;function openPalette(t,b){closePalette();palEl=document.createEle
   palEl.onclick=e=>{const x=e.target.closest('[data-k]');if(!x)return;curSub[t.id]=x.dataset.k;closePalette();setTool(x.dataset.k==='route'?'route':'sym:'+x.dataset.k)}}
 function closePalette(){if(palEl){palEl.remove();palEl=null}}
 
-const HINTS={select:'Toca un elemento para editarlo (con cualquier herramienta, déjalo presionado). Arrastra para moverlo. Con dos dedos mueves y haces zoom.',wall:'Toca inicio y fin, o traza con el S Pen y se endereza. Puedes escribir la longitud arriba.',arc:'Toca inicio, fin y luego un punto de la curva.',col:'Toca donde va la columna.',door:'Toca sobre un muro recto.',win:'Toca sobre un muro recto.',vano:'Toca sobre un muro recto.',route:'Toca los puntos de la trayectoria. "Terminar" para cerrar.',area:'Toca los vértices. Toca el primero o "Terminar" para cerrar.',dim:'Toca dos puntos para acotar.',text:'Toca donde va el texto.',arrow:'Toca inicio y punta de la flecha.',obs:'Toca donde está el daño u observación.'};
+const HINTS={select:'Toca un elemento para editarlo (con cualquier herramienta, déjalo presionado). Arrastra para moverlo. Con dos dedos mueves y haces zoom.',wall:'Toca inicio y fin, o traza con el S Pen y se endereza. Puedes escribir la longitud arriba.',arc:'Toca inicio, fin y luego un punto de la curva.',col:'Toca donde va la columna.',door:'Toca sobre un muro recto.',win:'Toca sobre un muro recto.',vano:'Toca sobre un muro recto.',route:'Toca las luminarias, contactos o el tablero para conectarlos; entre ellos toca puntos de quiebre. "Terminar" para cerrar.',area:'Toca los vértices. Toca el primero o "Terminar" para cerrar.',dim:'Toca dos puntos para acotar.',text:'Toca donde va el texto.',arrow:'Toca inicio y punta de la flecha.',obs:'Toca donde está el daño u observación.'};
 function setTool(t){tool=t;temp=null;closePalette();if(t!=='select')selectEl(null);buildTools();
   $('#lenbox').classList.toggle('hide',!(t==='wall'));
   const lb=$('#lenbox');if(t==='route'||t==='area'){lb.classList.remove('hide');lb.querySelectorAll('input,.lb,[data-dir],#lenOk').forEach(x=>x.classList.add('hide'))}else lb.querySelectorAll('input,.lb,[data-dir],#lenOk').forEach(x=>x.classList.remove('hide'));
@@ -722,7 +730,7 @@ $('#lenIn').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();lenFromBox()}};
 $$('#lenbox [data-dir]').forEach(b=>b.onclick=()=>lenFromBox(+b.dataset.dir));
 $('#lenEnd').onclick=()=>finishTemp();
 function finishTemp(){if(temp&&temp.k==='area'&&temp.pts.length>=3){snap0();const a={id:uid(),t:'area',pts:temp.pts,rtype:TS.rtype,nombre:''};PL.elems.push(a);temp=null;changed();selectEl(a);return}
-  if(temp&&temp.k==='route'&&temp.pts.length>=2){snap0();const r={id:uid(),t:'route',pts:temp.pts,nota:''};PL.elems.push(r);temp=null;changed();selectEl(r);return}
+  if(temp&&temp.k==='route'&&temp.pts.length>=2){snap0();const r={id:uid(),t:'route',pts:temp.pts,links:temp.links,nota:'',color:TS.routeColor||''};PL.elems.push(r);temp=null;changed();selectEl(r);return}
   temp=null;redraw()}
 
 async function tapCreate(p,raw){
@@ -731,7 +739,8 @@ async function tapCreate(p,raw){
   if(tool==='col'){const s=snapPt(raw);snap0();const c={id:uid(),t:'col',x:s.x,y:s.y,shape:TS.colShape,b:TS.colB,h:TS.colH,d:TS.colD,ctype:TS.ctype,rot:0};PL.elems.push(c);changed();selectEl(c);return}
   if(tool==='door'||tool==='win'||tool==='vano'){placeOpening(tool,raw);return}
   if(tool.startsWith('sym:')){const k=tool.slice(4),S=SYM[k];const s=snapPt(raw);snap0();const e={id:uid(),t:'sym',kind:k,x:s.x,y:s.y,w:S.w,h:S.h,rot:0};if(k==='tablero')Object.assign(e,{nombre:'',tipo:'Centro de carga',circ:null,volt:'',marca:'',hm:null});PL.elems.push(e);changed();selectEl(e);return}
-  if(tool==='route'||tool==='area'){const s=snapPt(raw);if(!temp)temp={k:tool,pts:[s]};else{if(tool==='area'&&temp.pts.length>=3&&G.dist(s,temp.pts[0])<16/view.s){finishTemp();return}const last=temp.pts[temp.pts.length-1];temp.pts.push(orthoFrom(last,s))}redraw();return}
+  if(tool==='route'){const sy=symAt(raw);let s=sy?{x:sy.x,y:sy.y}:snapPt(raw);if(!temp)temp={k:'route',pts:[s],links:[sy?sy.id:null]};else{const last=temp.pts[temp.pts.length-1];if(!sy)s=orthoFrom(last,s);temp.pts.push(s);temp.links.push(sy?sy.id:null)}if(sy)toast('Conectado a '+SYM[sy.kind].n+(sy.nombre?' '+sy.nombre:''),1200);redraw();return}
+  if(tool==='area'){const s=snapPt(raw);if(!temp)temp={k:tool,pts:[s]};else{if(tool==='area'&&temp.pts.length>=3&&G.dist(s,temp.pts[0])<16/view.s){finishTemp();return}const last=temp.pts[temp.pts.length-1];temp.pts.push(orthoFrom(last,s))}redraw();return}
   if(tool==='dim'||tool==='arrow'){const s=snapPt(raw);if(!temp)temp={k:tool,pts:[s]};else{const b=tool==='dim'?orthoFrom(temp.pts[0],s):s;snap0();const e={id:uid(),t:tool,pts:[temp.pts[0],b]};if(tool==='arrow')e.txt='';PL.elems.push(e);temp=null;changed();selectEl(e)}redraw();return}
   if(tool==='text'){const t=await multiPrompt('Texto','');if(!t)return;snap0();const e={id:uid(),t:'text',x:raw.x,y:raw.y,txt:t,sz:12};PL.elems.push(e);changed();return}
   if(tool==='obs'){snap0();const n=1+PL.elems.filter(e=>e.t==='obs').reduce((m,e)=>Math.max(m,e.n||0),0);const e={id:uid(),t:'obs',x:raw.x,y:raw.y,n,cat:'Grieta',desc:'',photos:[]};PL.elems.push(e);changed();selectEl(e);return}
@@ -811,7 +820,7 @@ function dragSel(raw){const d=down,e=sel,o0=d.orig;const delta=G.sub(raw,d.raw);
   if(d.handle){const k=d.handle.k;
     if(e.t==='wall'&&(k==='a'||k==='b')){let p=snapPt(raw,{skip:[e.a,e.b]});const other=k==='a'?e.b:e.a;if(!e.m)p=orthoFrom(other,p);e[k]={x:p.x,y:p.y};d.attached.filter(x=>x.of===k).forEach(x=>{x.o[x.k]={x:p.x,y:p.y}})}
     else if(e.t==='wall'&&k==='m'){e.m={x:raw.x,y:raw.y}}
-    else if(k.startsWith('v')){const i=+k.slice(1);const p=snapPt(raw,{skip:[e.pts[i]]});e.pts[i]={x:p.x,y:p.y}}
+    else if(k.startsWith('v')){const i=+k.slice(1);if(e.t==='route'){const sy=symAt(raw);e.links=e.links||e.pts.map(()=>null);if(sy){e.pts[i]={x:sy.x,y:sy.y};e.links[i]=sy.id}else{const p=snapPt(raw,{skip:[e.pts[i]]});e.pts[i]={x:p.x,y:p.y};e.links[i]=null}}else{const p=snapPt(raw,{skip:[e.pts[i]]});e.pts[i]={x:p.x,y:p.y}}}
     else if(k==='rot'){let a=Math.atan2(raw.y-e.y,raw.x-e.x)*180/Math.PI+90;const s45=Math.round(a/45)*45;a=Math.abs(a-s45)<4?s45:Math.round(a);e.rot=((a%360)+360)%360;$('#hint').textContent='Giro: '+e.rot+'°'}
     else if(k==='size'){const r=-(e.rot||0)*Math.PI/180;const l=G.rot(raw,{x:e.x,y:e.y},r);e.w=Math.max(.05,Math.round(Math.abs(l.x-e.x)*2*100)/100);e.h=Math.max(.05,Math.round(Math.abs(l.y-e.y)*2*100)/100)}
     redraw();renderPropsSoon();return}
@@ -833,6 +842,8 @@ function stretchWall(w,newLen){if(!(newLen>0.01))return;const d=wallDir(w),L=G.d
   const walls=PL.elems.filter(e=>e.t==='wall');const set=new Set([w]),q=[w];while(q.length){const c=q.pop();for(const o of walls){if(set.has(o))continue;if([c.a,c.b].some(p=>G.dist(p,o.a)<.012||G.dist(p,o.b)<.012)){set.add(o);q.push(o)}}}
   for(const o of set){let moved=0;for(const k of ['a','b']){if(o===w&&k==='a')continue;if(G.dot(o[k],d)>=tb-0.005){o[k]=G.add(o[k],delta);moved++}}if(o.m&&moved)o.m=G.add(o.m,G.mul(delta,moved/2))}}
 
+function symAt(p){let best=null,bd=1e9;for(const e of PL.elems){if(e.t!=='sym'||SYM[e.kind].g!=='ele')continue;const r=Math.max(e.w||.3,e.h||.3)/2+10/view.s;const d=G.dist(p,e);if(d<r&&d<bd){bd=d;best=e}}return best}
+
 /* ================= PANEL DE PROPIEDADES ================= */
 const TNAME={wall:'Muro',col:'Columna',door:'Puerta',win:'Ventana',vano:'Vano',sym:'Símbolo',route:'Trayectoria eléctrica',area:'Área',dim:'Cota',arrow:'Flecha',text:'Texto',obs:'Observación'};
 function selectEl(e){sel=e;renderProps();redraw()}
@@ -844,6 +855,8 @@ const fC=(l,k,v)=>`<label style="display:flex;gap:10px;align-items:center;min-he
 const fSeg=(k,v,list)=>`<div class="seg" data-seg="${k}">${list.map(([val,t])=>`<button data-v="${esc(val)}" class="${String(v)===String(val)?'on':''}">${esc(t)}</button>`).join('')}</div>`;
 const info=t=>`<div style="font-size:14px;color:var(--mut)">${t}</div>`;
 const DL=`<datalist id="dlMatP"><option>Madera</option><option>Metálica</option><option>Aluminio</option><option>Vidrio</option><option>Multipanel</option><option>Herrería</option><option>Tambor</option></datalist><datalist id="dlMatV"><option>Aluminio</option><option>Herrería</option><option>PVC</option><option>Madera</option></datalist><datalist id="dlVolt"><option>127 V</option><option>220 V</option><option>220/127 V</option><option>440 V</option><option>480/277 V</option><option>13.2 kV</option><option>23 kV</option><option>34.5 kV</option></datalist>`;
+const COLORS=[['#e07b00','Naranja'],['#e6261f','Rojo'],['#d1495b','Rosa'],['#1565c0','Azul'],['#0a9d58','Verde'],['#7b3fb5','Morado'],['#8a5a2b','Café'],['#14181f','Negro']];
+const colorPick=v=>`<div class="fld"><label>Color</label><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${COLORS.map(([c,n])=>`<button data-col="${c}" title="${n}" style="width:40px;height:40px;border-radius:10px;background:${c};border:3px solid ${String(v).toLowerCase()===c?'var(--acc)':'transparent'}"></button>`).join('')}<input type="color" data-k="color" value="${esc(v)}" style="width:48px;height:40px;border:0;background:none"></div></div>`;
 function wallNet(w){if(w.h1==null)return null;const L=wallLen(w),h=(w.h1+(w.h2!=null?w.h2:w.h1))/2;let gross=L*h,op=0;for(const o of PL.elems)if((o.t==='door'||o.t==='win'||o.t==='vano')&&o.wall===w.id)op+=o.w*(o.h!=null?o.h:0);return{gross,op,net:Math.max(0,gross-op)}}
 function renderProps(){const el=$('#props');const e=sel;if(!e){el.classList.add('hide');el.innerHTML='';$('#cvw').classList.remove('pon');return}
   const st=el.scrollTop;el.classList.remove('hide');$('#cvw').classList.add('pon');let h=`<h2>${e.t==='sym'?esc(({ele:'Eléctrico',san:'Baño',coc:'Cocina'})[SYM[e.kind].g]+': '+SYM[e.kind].n):esc(TNAME[e.t]||'Elemento')}<button class="btn x" id="prX" style="min-height:44px;padding:0 12px">✕</button></h2>`;
@@ -866,8 +879,10 @@ function renderProps(){const el=$('#props');const e=sel;if(!e){el.classList.add(
     if(e.t==='win')h+=fN('Antepecho (m)','sill',e.sill,'opcional')+fS('Tipo','kind',e.kind,[['fija','Fija'],['corrediza','Corrediza'],['abatible','Abatible']])+fT('Material','mat',e.mat,'Ej. Aluminio','dlMatV');
     h+=fN('Posición desde el inicio del muro (m)','pos',w?e.pos-e.w/2:null)+fC('Mostrar medidas en el plano','showLab',e.showLab!==false)+fT('Nota','nota',e.nota)+`<div class="acts"><button class="btn" data-a="dup">Duplicar</button></div>`}
   if(e.t==='sym'){if(e.kind==='tablero')h+=fT('Nombre','nombre',e.nombre,'Ej. TD-1')+fS('Tipo','tipo',e.tipo,['Centro de carga','Tablero de distribución','Interruptor general','Tablero de fuerza','Tablero de alumbrado'])+`<div class="row2">${fN('Circuitos / polos','circ',e.circ)}${fT('Voltaje','volt',e.volt,'','dlVolt')}</div><div class="row2">${fT('Marca','marca',e.marca)}${fN('Altura de montaje (m)','hm',e.hm)}</div>`;
-    h+=`<div class="row3">${fN('Ancho (m)','w',e.w)}${fN('Largo (m)','h',e.h)}${fN('Giro (°)','rot',e.rot)}</div>`+info('Arrastra el punto amarillo para cambiar el tamaño y el azul para girar libremente (se detiene en 0°, 45°, 90°…).')+`<div class="acts"><button class="btn" data-a="rotm">↺ −15°</button><button class="btn" data-a="rotp">↻ +15°</button></div>`+fT('Nota','nota',e.nota)+`<div class="acts"><button class="btn" data-a="dup">Duplicar</button><button class="btn" data-a="rot">Girar 90°</button></div>`}
-  if(e.t==='route'){let L=0;for(let i=0;i<e.pts.length-1;i++)L+=G.dist(e.pts[i],e.pts[i+1]);h+=info(`${e.pts.length} puntos · longitud ${f2(L)} m`)+fT('Nota (se muestra en el plano)','nota',e.nota,'Ej. Tubería conduit 3/4"')}
+    if(SYM[e.kind].g==='ele'){const rs=PL.elems.filter(r=>r.t==='route'&&r.links&&r.links.includes(e.id));const others=new Set();rs.forEach(r=>r.links.forEach(l=>{if(l&&l!==e.id)others.add(l)}));const on=[...others].map(id=>PL.elems.find(x=>x.id===id)).filter(Boolean);h+=info(rs.length?`Conectado con: <b>${on.map(o=>esc(SYM[o.kind].n+(o.nombre?' '+o.nombre:''))).join(', ')||'—'}</b> (${rs.length} trayectoria${rs.length>1?'s':''})`:'Sin trayectorias. Usa Eléctrico → Trayectoria y toca este símbolo para conectarlo.')}
+    h+=colorPick(e.color||(SYM[e.kind].g==='ele'?'#d1495b':SYM[e.kind].g==='coc'?'#8a5a2b':'#1565c0'))+`<div class="row3">${fN('Ancho (m)','w',e.w)}${fN('Largo (m)','h',e.h)}${fN('Giro (°)','rot',e.rot)}</div>`+info('Arrastra el punto amarillo para cambiar el tamaño y el azul para girar libremente (se detiene en 0°, 45°, 90°…).')+`<div class="acts"><button class="btn" data-a="rotm">↺ −15°</button><button class="btn" data-a="rotp">↻ +15°</button></div>`+fT('Nota','nota',e.nota)+`<div class="acts"><button class="btn" data-a="dup">Duplicar</button><button class="btn" data-a="rot">Girar 90°</button></div>`}
+  if(e.t==='route'){let L=0;for(let i=0;i<e.pts.length-1;i++)L+=G.dist(e.pts[i],e.pts[i+1]);const con=(e.links||[]).filter(Boolean).map(id=>PL.elems.find(x=>x.id===id)).filter(Boolean);
+    h+=info(`${e.pts.length} puntos · longitud ${f2(L)} m`+(con.length?` · conectada a: ${con.map(s=>esc(SYM[s.kind].n+(s.nombre?' '+s.nombre:''))).join(', ')}`:' · sin conexiones'))+colorPick(e.color||'#e07b00')+`<div class="fld"><label>Grosor</label>${fSeg('lw',e.lw||2,[[1.2,'Delgada'],[2,'Normal'],[3.2,'Gruesa']])}</div>`+fT('Nota (se muestra en el plano)','nota',e.nota,'Ej. Tubería conduit 3/4"')+info('Arrastra un punto amarillo sobre una luminaria para conectarla. Si mueves la luminaria, la trayectoria la sigue.')}
   if(e.t==='area'){const a=G.area(e.pts);let per=0;e.pts.forEach((p,i)=>per+=G.dist(p,e.pts[(i+1)%e.pts.length]));h+=fT('Nombre','nombre',e.nombre,'Ej. Techo nave 1')+fS('Tipo de techo / área','rtype',e.rtype,SET.roofTypes.map(w=>[w.id,w.n]))+fC('Mostrar tipo en el plano','showType',e.showType!==false)+info(`Área <b>${f2(a)} m²</b> · perímetro ${f2(per)} m · ${e.pts.length} vértices`)+fT('Nota','nota',e.nota)+`<div class="acts"><button class="btn" data-a="dup">Duplicar</button></div>`}
   if(e.t==='dim')h+=info(`Distancia ${f2(G.dist(e.pts[0],e.pts[1]))} m`)+fN('Separación de la línea (px)','off',e.off??18);
   if(e.t==='arrow')h+=fT('Texto','txt',e.txt,'Ej. Bajada pluvial');
@@ -878,7 +893,8 @@ function renderProps(){const el=$('#props');const e=sel;if(!e){el.classList.add(
   el.innerHTML=h;el.scrollTop=st}
 $('#props').addEventListener('change',e=>{const i=e.target.closest('[data-k]');if(!i||!sel)return;applyProp(i.dataset.k,i.dataset.ty==='c'?i.checked:i.dataset.ty==='n'?num(i.value):i.value)});
 $('#props').addEventListener('click',async e=>{if(e.target.id==='prX')return selectEl(null);
-  const sg=e.target.closest('[data-seg] button');if(sg){const k=sg.parentElement.dataset.seg;let v=sg.dataset.v;if(k==='th'||k==='side')v=+v;applyProp(k,v);return}
+  const cb=e.target.closest('[data-col]');if(cb){applyProp('color',cb.dataset.col);return}
+  const sg=e.target.closest('[data-seg] button');if(sg){const k=sg.parentElement.dataset.seg;let v=sg.dataset.v;if(k==='th'||k==='side'||k==='lw')v=+v;applyProp(k,v);return}
   const im=e.target.closest('[data-ph]');if(im){const r=await dialog({title:'Foto',body:`<img src="${P.fotos[im.dataset.ph]}" style="width:100%;border-radius:10px" alt="Foto">`,buttons:[{t:'Quitar foto',cls:'dan',v:'del'},{t:'Cerrar',v:null}]});if(r==='del'){snap0();sel.photos=sel.photos.filter(x=>x!==im.dataset.ph);delete P.fotos[im.dataset.ph];changed();renderProps()}return}
   const a=e.target.closest('[data-a]');if(!a)return;const k=a.dataset.a;
   if(k==='del')return delSel();
@@ -898,9 +914,10 @@ function applyProp(k,v){const e=sel;snap0();
   else if(e.t==='col'){if(['b','h','d'].includes(k)&&!(v>0))return renderProps();e[k]=v;if(k==='ctype')TS.ctype=v;if(k==='shape')TS.colShape=v;if(k==='b')TS.colB=v;if(k==='h')TS.colH=v;if(k==='d')TS.colD=v}
   else if(e.t==='area'&&k==='rtype'){e.rtype=v;TS.rtype=v}
   else if(e.t==='sym'&&(k==='w'||k==='h')){if(v>0)e[k]=v}
+  else if(e.t==='route'&&k==='color'){e.color=v;TS.routeColor=v}
   else e[k]=v;
   changed();renderProps()}
-async function delSel(){if(!sel)return;snap0();const id=sel.id;(sel.photos||[]).forEach(p=>{if(P.fotos)delete P.fotos[p]});PL.elems=PL.elems.filter(e=>e.id!==id&&e.wall!==id);sel=null;changed();renderProps()}
+async function delSel(){if(!sel)return;snap0();const id=sel.id;(sel.photos||[]).forEach(p=>{if(P.fotos)delete P.fotos[p]});PL.elems=PL.elems.filter(e=>e.id!==id&&e.wall!==id);PL.elems.forEach(r=>{if(r.links)r.links=r.links.map(l=>l===id?null:l)});sel=null;changed();renderProps()}
 
 /* ================= ABRIR PLANO ================= */
 function openPlano(pl){PL=pl;show('ed');undoS=[];redoS=[];sel=null;temp=null;$('#eTitle').innerHTML=esc(pl.nombre)+`<span class="sub">${esc(P.proyecto)}${pl.seccion?' · '+esc(pl.seccion):''}${pl.nivel?' · '+esc(pl.nivel):''}</span>`;buildTools();renderProps();
@@ -1075,7 +1092,8 @@ function buildDXF(pl){const out=['0','SECTION','2','ENTITIES'];const Y=y=>-y;con
     if(['luminaria','contacto','medidor','calentador','coladera'].includes(s.kind)){CIRCLE(L,s,Math.min(hw,hh),col);if(s.kind==='luminaria'){const k=Math.min(hw,hh)*.7;LINE(L,G.rot({x:s.x-k,y:s.y-k},s,r),G.rot({x:s.x+k,y:s.y+k},s,r),col);LINE(L,G.rot({x:s.x-k,y:s.y+k},s,r),G.rot({x:s.x+k,y:s.y-k},s,r),col)}}
     else{const pts=[[-hw,-hh],[hw,-hh],[hw,hh],[-hw,hh]].map(([x,y])=>G.rot({x:s.x+x,y:s.y+y},s,r));PL_(L,pts,true,col);if(s.kind==='tablero')LINE(L,pts[3],pts[1],col);if(s.kind==='regadera'){LINE(L,pts[0],pts[2],col);LINE(L,pts[1],pts[3],col)}}
     TEXT(L,{x:s.x,y:s.y+hh+th*.9},th*.7,CODE[s.kind]+(s.nombre?' '+s.nombre:''),0,col)}
-  for(const r of E.filter(e=>e.t==='route'))PL_('TRAYECTORIAS',r.pts,false,'30');
+  const aci=c=>({'#e07b00':'30','#e6261f':'1','#d1495b':'1','#1565c0':'5','#0a9d58':'3','#7b3fb5':'6','#8a5a2b':'32','#14181f':'7'})[String(c||'').toLowerCase()]||'30';
+  syncLinks(E);for(const r of E.filter(e=>e.t==='route'))PL_('TRAYECTORIAS',r.pts,false,aci(r.color));
   for(const a of E.filter(e=>e.t==='area'&&e.pts.length>2)){PL_('AREAS',a.pts,true,'6');const c=G.centroid(a.pts);TEXT('AREAS',c,th*1.2,(a.nombre?a.nombre+' ':'')+'A='+f2(G.area(a.pts))+' m2',0,'6')}
   for(const d of E.filter(e=>e.t==='dim'&&e.pts.length===2)){const dd=G.norm(G.sub(d.pts[1],d.pts[0])),n=G.perp(dd),off=G.mul(n,th*2);const a=G.add(d.pts[0],off),b=G.add(d.pts[1],off);LINE('COTAS',d.pts[0],a,'5');LINE('COTAS',d.pts[1],b,'5');LINE('COTAS',a,b,'5');TEXT('COTAS',G.add(G.mul(G.add(a,b),.5),G.mul(n,th*.8)),th,f2(G.dist(d.pts[0],d.pts[1])),rdAng(Math.atan2(dd.y,dd.x)),'5')}
   for(const a of E.filter(e=>e.t==='arrow'&&e.pts.length===2)){LINE('NOTAS',a.pts[0],a.pts[1]);const an=Math.atan2(a.pts[1].y-a.pts[0].y,a.pts[1].x-a.pts[0].x),k=th*1.2;LINE('NOTAS',a.pts[1],{x:a.pts[1].x-k*Math.cos(an-.4),y:a.pts[1].y-k*Math.sin(an-.4)});LINE('NOTAS',a.pts[1],{x:a.pts[1].x-k*Math.cos(an+.4),y:a.pts[1].y-k*Math.sin(an+.4)});TEXT('NOTAS',a.pts[0],th,a.txt)}
