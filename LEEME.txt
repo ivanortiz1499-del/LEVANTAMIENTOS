@@ -1,0 +1,23 @@
+LEVANTAMIENTOS DE OBRA - versión instalable (PWA)
+
+Cómo instalarla en tu Galaxy Tab S10 (gratis, una sola vez):
+
+1. Entra a github.com y crea una cuenta (si no tienes).
+2. Botón "New repository": nombre "levantamientos", público, crear.
+3. "Add file" > "Upload files": arrastra TODO el contenido de esta carpeta
+   (index.html, manifest.webmanifest, sw.js, los íconos y la carpeta lib).
+   Luego "Commit changes".
+4. En el repositorio: Settings > Pages > Branch: main / (root) > Save.
+   En 1-2 minutos te da una dirección: https://TU-USUARIO.github.io/levantamientos/
+5. Abre esa dirección en Chrome de la tablet > menú (3 puntos) > "Instalar app"
+   o "Agregar a pantalla principal".
+
+Así ya funciona sin internet, con GPS, mapa y descargas directas (PDF, DXF, Excel).
+
+APK (opcional, cuando quede la versión final):
+- Entra a pwabuilder.com, pega tu dirección de GitHub Pages y elige "Android".
+  Descarga el paquete e instala el .apk en la tablet.
+
+Importante: los proyectos se guardan dentro de cada app/navegador. Para pasar
+proyectos de la vista previa de Claude a la app instalada usa
+"Respaldar" (archivo .json) y luego "Importar" en la otra.
