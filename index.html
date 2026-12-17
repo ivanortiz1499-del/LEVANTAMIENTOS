@@ -201,6 +201,7 @@ button{cursor:pointer;border:0;background:none}
     <h1 id="oTitle">Partidas y avance<span class="sub"></span></h1>
     <button class="bbtn" id="oImport"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v3h16v-3"/></svg><span>Importar</span></button>
     <button class="bbtn" id="oExport"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12l4 5m0-5-4 5"/></svg><span>Excel de avance</span></button>
+    <button class="bbtn" id="oPdf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h6M9 15h6M9 19h3"/></svg><span>PDF presupuesto</span></button>
     <button class="bbtn" id="oAdd" style="background:var(--acc);color:#1b1400"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg><span>Concepto</span></button>
   </div>
   <div class="wrap"><div class="inner">
@@ -1412,11 +1413,66 @@ function repSheets(c,m){const s=catStats(c);const corte=fmtDate(today());const o
 async function exportAvance(){const c=catOf(P);if(!c){toast('Primero carga el catálogo');return}if(!window.JSZip){toast('No cargó el generador de Excel');return}
   const m=Object.assign({empresa:'',desc:P.proyecto||'',ubic:P.ubicacion||'',cliente:P.cliente||'',titulo:'Presupuesto'},c.meta||{});
   const r=await dialog({title:'Encabezado del Excel',body:`${fT('Empresa','xe',m.empresa,'Ej. Servicios Electromecánicos')}${fT('Descripción del proyecto','xd',m.desc)}<div class="row2">${fT('Ubicación','xu',m.ubic)}${fT('Cliente','xc',m.cliente)}</div>${fT('Título del presupuesto','xt',m.titulo,'Ej. Presupuesto de mano de obra')}${info('Sale con el logo del proyecto (si le pusiste), las partidas sombreadas y el total, en tres hojas: Presupuesto, Avance y Avances capturados.')}`,buttons:[{t:'Cancelar',v:null},{t:'Descargar Excel',cls:'pri',v:()=>{const g=k=>$('#dlgB [data-k='+k+']').value.trim();return{empresa:g('xe'),desc:g('xd'),ubic:g('xu'),cliente:g('xc'),titulo:g('xt')||'Presupuesto'}}}]});
-  if(!r)return;c.meta=r;await saveProject();const logo=await logoPng(P.logo);
+  if(!r)return;c.meta=Object.assign(c.meta||{},r);await saveProject();const logo=await logoPng(P.logo);
   const blob=await xlsxReport(repSheets(c,r),logo);await saveFile(safeName(P.proyecto)+'_presupuesto_avance_'+today()+'.xlsx',blob)}
 
+/* ---- PDF de presupuesto ---- */
+function numLetras(n){const U=['','UNO','DOS','TRES','CUATRO','CINCO','SEIS','SIETE','OCHO','NUEVE','DIEZ','ONCE','DOCE','TRECE','CATORCE','QUINCE','DIECISÉIS','DIECISIETE','DIECIOCHO','DIECINUEVE','VEINTE','VEINTIUNO','VEINTIDÓS','VEINTITRÉS','VEINTICUATRO','VEINTICINCO','VEINTISÉIS','VEINTISIETE','VEINTIOCHO','VEINTINUEVE'];
+  const D=['','','','TREINTA','CUARENTA','CINCUENTA','SESENTA','SETENTA','OCHENTA','NOVENTA'],C=['','CIENTO','DOSCIENTOS','TRESCIENTOS','CUATROCIENTOS','QUINIENTOS','SEISCIENTOS','SETECIENTOS','OCHOCIENTOS','NOVECIENTOS'];
+  const f3=x=>{if(x===100)return'CIEN';const c=Math.floor(x/100),r=x%100;const t=r<30?U[r]:D[Math.floor(r/10)]+(r%10?' Y '+U[r%10]:'');return[C[c],t].filter(Boolean).join(' ')};
+  const ap=s=>s.replace(/VEINTIUNO$/,'VEINTIÚN').replace(/UNO$/,'UN');
+  const cents=Math.round(Math.abs(+n||0)*100);const e=Math.floor(cents/100),cv=cents%100;
+  const mm=Math.floor(e/1e6),th=Math.floor(e%1e6/1000),re=e%1000;const p=[];
+  if(mm)p.push(mm===1?'UN MILLÓN':ap(numLetras.big(mm,f3))+' MILLONES');
+  if(th)p.push(th===1?'MIL':ap(f3(th))+' MIL');
+  if(re)p.push(ap(f3(re)));
+  let w=p.length?p.join(' '):'CERO';if(mm&&!th&&!re)w+=' DE';
+  return`${w} ${e===1?'PESO':'PESOS'} ${String(cv).padStart(2,'0')}/100 M.N.`}
+numLetras.big=(x,f3)=>{const th=Math.floor(x/1000),r=x%1000;return[th?(th===1?'MIL':f3(th).replace(/VEINTIUNO$/,'VEINTIÚN').replace(/UNO$/,'UN')+' MIL'):'',r?f3(r):''].filter(Boolean).join(' ')};
+async function presPDF(){const c=catOf(P);if(!c){toast('Primero carga el catálogo');return}if(!window.jspdf){toast('No cargó el generador de PDF');return}
+  const m=Object.assign({empresa:'',desc:P.proyecto||'',ubic:P.ubicacion||'',cliente:P.cliente||'',titulo:'Presupuesto',iva:false,firma:''},c.meta||{});
+  const r=await dialog({title:'PDF de presupuesto',body:`${fT('Empresa','xe',m.empresa,'Ej. Servicios Electromecánicos')}${fT('Descripción del proyecto','xd',m.desc)}<div class="row2">${fT('Ubicación','xu',m.ubic)}${fT('Cliente','xc',m.cliente)}</div><div class="row2">${fT('Título','xt',m.titulo,'Ej. Presupuesto de mano de obra')}<div class="fld"><label>Fecha</label><input type="date" data-k="xf" value="${esc(today())}"></div></div>${fT('Elaboró (para la firma)','xa',m.firma,'Opcional')}${fC('Agregar IVA (16 %)','xi',m.iva)}${info('Sale con el logo del proyecto, las partidas sombreadas con su subtotal, el total y el importe con letra.')}`,
+    buttons:[{t:'Cancelar',v:null},{t:'Descargar PDF',cls:'pri',v:()=>{const g=k=>$('#dlgB [data-k='+k+']');return{empresa:g('xe').value.trim(),desc:g('xd').value.trim(),ubic:g('xu').value.trim(),cliente:g('xc').value.trim(),titulo:g('xt').value.trim()||'Presupuesto',firma:g('xa').value.trim(),iva:g('xi').checked,fecha:g('xf').value||today()}}}]});
+  if(!r)return;const fecha=r.fecha;delete r.fecha;c.meta=Object.assign(c.meta||{},r);await saveProject();
+  const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'letter',compress:true});const W=215.9,H=279.4,M=10,CW=W-2*M;
+  const NAVY=[0,0,128],GRAY=[192,192,192],ink=[20,20,20];
+  const COL=[{t:'Clave',w:20},{t:'Descripción',w:CW-20-13-20-23-25},{t:'Unidad',w:13,c:1},{t:'Cantidad',w:20,r:1},{t:'P. unitario',w:23,r:1},{t:'Importe',w:25,r:1}];
+  const X=[];COL.reduce((x,k,i)=>(X[i]=x,x+k.w),M);
+  let y=M;
+  const pic=(src,x,yy,w,h)=>{if(!src)return 0;try{const p=doc.getImageProperties(src);const k=Math.min(w/p.width,h/p.height);doc.addImage(src,src.startsWith('data:image/png')?'PNG':'JPEG',x,yy+(h-p.height*k)/2,p.width*k,p.height*k);return p.width*k}catch(e){return 0}};
+  const thead=()=>{doc.setDrawColor(...ink);doc.setLineWidth(.25);doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(...ink);
+    COL.forEach((k,i)=>{doc.rect(X[i],y,k.w,6.5);doc.text(k.t,k.r?X[i]+k.w-1.5:k.c?X[i]+k.w/2:X[i]+1.5,y+4.3,{align:k.r?'right':k.c?'center':'left'})});y+=6.5};
+  const head=th=>{y=M;const lw=P.logo?pic(P.logo,M,y,34,20):0;const x0=M+(lw?lw+4:0);
+    doc.setTextColor(...ink);doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text(m2.empresa||'',x0,y+4.5);
+    doc.setFont('helvetica','normal');doc.setFontSize(8.5);let yy=y+9;
+    const ln=(lab,val,col)=>{if(!val)return;doc.setTextColor(110,110,110);doc.text(lab,x0,yy);const lx=x0+doc.getTextWidth(lab)+1.5;doc.setTextColor(...(col||ink));const t=doc.splitTextToSize(val,M+CW-lx-40);doc.text(t,lx,yy);yy+=t.length*3.6};
+    ln('Descripción del proyecto:',m2.desc,[110,110,110]);ln('Ubicación:',m2.ubic);ln('Cliente:',m2.cliente);
+    doc.setTextColor(...ink);doc.setFontSize(8.5);doc.text('Fecha: '+fmtDate(fecha),M+CW,y+4.5,{align:'right'});
+    y=Math.max(y+22,yy+1);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setDrawColor(...ink);doc.setLineWidth(.35);doc.rect(M,y,CW,7.5);doc.text((m2.titulo||'Presupuesto').toUpperCase(),M+CW/2,y+5.1,{align:'center'});y+=7.5;if(th)thead()};
+  const m2=c.meta;
+  const need=(h,th=true)=>{if(y+h>H-M-10){doc.addPage();head(th)}};
+  const cell=(i,txt,h,opt={})=>{const k=COL[i];doc.rect(X[i],y,k.w,h);if(txt==null||txt==='')return;const lines=Array.isArray(txt)?txt:[String(txt)];const al=k.r?'right':k.c?'center':'left';doc.text(lines,al==='right'?X[i]+k.w-1.5:al==='center'?X[i]+k.w/2:X[i]+1.5,y+3.9,{align:al})};
+  head(true);
+  const groups=c.grupos.concat([{id:'',clave:'',desc:''}]).map(g=>({g,its:c.items.filter(it=>(it.g||'')===g.id)})).filter(x=>x.its.length);
+  const gname=g=>[g.clave,g.desc].filter(Boolean).join(' ');let sub=0;
+  for(const {g,its} of groups){const gt=its.reduce((a,it)=>a+(it.cant||0)*(it.pu||0),0);sub+=gt;
+    if(g.id||c.grupos.length){doc.setFont('helvetica','bold');doc.setFontSize(8);const gl=doc.splitTextToSize(gname(g)||'Sin partida',COL[1].w-3);const h=Math.max(6,gl.length*3.4+2.6);need(h);
+      doc.setFillColor(...GRAY);doc.rect(M,y,CW,h,'F');doc.setDrawColor(...ink);doc.setTextColor(...NAVY);COL.forEach((k,i)=>cell(i,i===1?gl:i===5?fq(gt):'',h));y+=h}
+    doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(...ink);
+    for(const it of its){const dl=doc.splitTextToSize(it.desc||'',COL[1].w-3);const h=Math.max(5.5,dl.length*3.15+2.4);need(h);doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(...ink);
+      cell(0,it.clave||'',h);cell(1,dl,h);cell(2,it.unidad||'',h);cell(3,fq(it.cant),h);cell(4,fq(it.pu),h);cell(5,fq((it.cant||0)*(it.pu||0)),h);y+=h}}
+  sub=Math.round(sub*100)/100;const iva=c.meta.iva?Math.round(sub*16)/100:0;const tot=Math.round((sub+iva)*100)/100;
+  const tl=c.meta.iva?[['SUBTOTAL',sub],['IVA 16 %',iva],['TOTAL',tot]]:[['IMPORTE TOTAL DEL PRESUPUESTO',tot]];
+  need(tl.length*6.5+16,false);y+=1.5;
+  for(const [l,v] of tl){doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(...ink);doc.setDrawColor(...ink);doc.setLineWidth(.25);
+    doc.rect(X[4]-40,y,40+COL[4].w,6.5);doc.text(l,X[5]-1.5,y+4.4,{align:'right'});doc.rect(X[5],y,COL[5].w,6.5);doc.text(fm(v),M+CW-1.5,y+4.4,{align:'right'});y+=6.5}
+  y+=3;doc.setFont('helvetica','bold');doc.setFontSize(8);const le=doc.splitTextToSize('IMPORTE CON LETRA: ('+numLetras(tot)+')',CW);doc.text(le,M,y+3);y+=le.length*3.6+3;
+  if(c.meta.firma){need(30,false);y+=18;const cx=M+CW/2;doc.setLineWidth(.3);doc.line(cx-35,y,cx+35,y);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text('Elaboró',cx,y+4,{align:'center'});doc.setFont('helvetica','bold');doc.text(c.meta.firma,cx,y+8,{align:'center'})}
+  const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(110,110,110);doc.text(P.proyecto||'',M,H-5);doc.text(`Página ${i} de ${n}`,W-M,H-5,{align:'right'})}
+  return saveFile(safeName(P.proyecto)+'_presupuesto_'+fecha+'.pdf',doc.output('blob'))}
+
 $('#oBack').onclick=()=>{show('proj');renderProject()};
-$('#oImport').onclick=importCat;$('#oExport').onclick=exportAvance;$('#oAdd').onclick=()=>editItem(null);
+$('#oImport').onclick=importCat;$('#oExport').onclick=exportAvance;$('#oPdf').onclick=presPDF;$('#oAdd').onclick=()=>editItem(null);
 $('#oSearch').oninput=renderObra;$('#oFil').onclick=e=>{const b=e.target.closest('button');if(!b)return;oFilt=b.dataset.f;renderObra()};
 $('#pCat').onclick=openObra;
 
