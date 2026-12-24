@@ -5,7 +5,7 @@ Cómo instalarla en tu Galaxy Tab S10 (gratis, una sola vez):
 1. Entra a github.com y crea una cuenta (si no tienes).
 2. Botón "New repository": nombre "levantamientos", público, crear.
 3. "Add file" > "Upload files": arrastra TODO el contenido de esta carpeta
-   (index.html, manifest.webmanifest, sw.js, los íconos y la carpeta lib).
+   (index.html, manifest.webmanifest, sw.js, los íconos y las carpetas lib y letras).
    Luego "Commit changes".
 4. En el repositorio: Settings > Pages > Branch: main / (root) > Save.
    En 1-2 minutos te da una dirección: https://TU-USUARIO.github.io/levantamientos/
