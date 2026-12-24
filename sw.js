@@ -1,4 +1,4 @@
-const C='levantamientos-v12';
+const C='levantamientos-v13';
 const FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','letras/Barlow-Regular.woff2','letras/Barlow-SemiBold.woff2','letras/BarlowCondensed-Bold.woff2','lib/jspdf.umd.min.js','lib/xlsx.full.min.js','lib/jszip.min.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
