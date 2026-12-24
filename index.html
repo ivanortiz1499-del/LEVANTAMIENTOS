@@ -451,7 +451,7 @@ async function renderHome(){
   const q=$('#hSearch').value.trim().toLowerCase();
   const list=projects.filter(p=>!q||[p.proyecto,p.cliente,p.ubicacion].join(' ').toLowerCase().includes(q));
   const el=$('#hList');
-  if(!projects.length){el.innerHTML=`<div class="empty" style="grid-column:1/-1">${EMPTY_SVG}<h3 style="color:var(--ink);margin:0 0 6px">Aún no hay proyectos</h3><p style="margin:0 0 16px">Crea el primero: te pediré los datos del cuadro y luego abres el plano para dibujar.</p><button class="btn pri" id="hNew2">Nuevo proyecto</button></div>`;$('#hNew2').onclick=newProjectFlow;return}
+  if(!projects.length){el.innerHTML=`<div class="empty" style="grid-column:1/-1">${EMPTY_SVG}<h3 style="color:var(--ink);margin:0 0 6px">Aún no hay proyectos</h3><p style="margin:0 0 16px">Crea el primero: te pediré los datos del cuadro y luego eliges si haces un plano, las partidas o un reporte de fotos.</p><button class="btn pri" id="hNew2">Nuevo proyecto</button></div>`;$('#hNew2').onclick=newProjectFlow;return}
   el.innerHTML=list.map(p=>sheetCard(p.id,p.planos.find(x=>x.elems.length),p.proyecto,`<span class="m">${esc([p.cliente,p.ubicacion].filter(Boolean).join(' · '))}</span><span class="m">${p.planos.length} plano${p.planos.length==1?'':'s'} · modificado ${new Date(p.updated).toLocaleDateString('es-MX')}</span>${catBadge(p)}<span class="m">${bakTxt(p)}</span>`)).join('')||'<div class="empty">Sin resultados</div>';
   drawThumbs(el,id=>list.find(p=>p.id===id).planos.find(x=>x.elems.length));
 }
@@ -554,11 +554,10 @@ async function newProjectFlow(){
   const t=await chooseTemplate();if(t===undefined)return;
   const h={logo:t?t.logo:'',mapa:{}};
   const base={proyecto:'',cliente:t?t.cliente:'',levanto:t?t.levanto:'',ubicacion:'',logo:h.logo};
-  const data=await dialog({title:'Datos del proyecto',body:projectForm(base),onOpen:b=>bindProjectForm(b,h),buttons:[{t:'Cancelar',v:null},{t:'Siguiente',cls:'pri',v:()=>readProjectForm(h),check:()=>{if(!$('#fP').value.trim()||!$('#fU').value.trim()){toast('Faltan Proyecto y Ubicación');return false}return true}}]});
+  const data=await dialog({title:'Datos del proyecto',body:projectForm(base),onOpen:b=>bindProjectForm(b,h),buttons:[{t:'Cancelar',v:null},{t:'Crear proyecto',cls:'pri',v:()=>readProjectForm(h),check:()=>{if(!$('#fP').value.trim()||!$('#fU').value.trim()){toast('Faltan Proyecto y Ubicación');return false}return true}}]});
   if(!data)return;
-  const pl=await planoDlg(newPlano(),true);
-  const p=Object.assign({id:uid(),created:Date.now(),updated:Date.now(),plantilla:t?t.id:null,planos:pl?[pl]:[]},data);
-  await saveProject(p);openProject(p);if(pl)openPlano(pl);else toast('Proyecto guardado sin planos');
+  const p=Object.assign({id:uid(),created:Date.now(),updated:Date.now(),plantilla:t?t.id:null,planos:[]},data);
+  await saveProject(p);openProject(p);toast('Proyecto creado');
 }
 async function editProject(){
   const h={logo:P.logo,mapa:clone(P.mapa||{})};
@@ -584,7 +583,8 @@ function renderProject(){
   $('#pTitle').innerHTML=projTitle();const g=P.mapa&&P.mapa.lat!=null;
   const dat=[['Cliente',esc(P.cliente)],['Ubicación',esc(P.ubicacion)],['Levantó',esc(P.levanto)],['GPS',g?`${P.mapa.lat}, ${P.mapa.lng}${P.mapa.img?'':'<br><span class="warn">Falta descargar el mapa</span>'}`:''],['Respaldo',bakTxt(P)]].filter(d=>d[1]);
   $('#pInfo').innerHTML=`${P.logo?`<img src="${P.logo}" class="logoprev" alt="Logo">`:''}<dl>${dat.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>${P.mapa&&P.mapa.img?`<img src="${P.mapa.img}" class="mapa" alt="Croquis de ubicación">`:''}`;
-  $('#pList').innerHTML=P.planos.map(pl=>sheetCard(pl.id,pl,pl.nombre,`<span class="m">${esc([pl.seccion,pl.nivel].filter(Boolean).join(' · '))}</span><span class="m">${pl.numero?'Plano '+esc(pl.numero)+' · ':''}${fmtDate(pl.fecha)} · ${pl.elems.length} elementos</span>`)).join('')||'<div class="empty" style="grid-column:1/-1">Este proyecto no tiene planos. Toca "Nuevo plano" para dibujar el primero.</div>';
+  $('#pList').innerHTML=P.planos.map(pl=>sheetCard(pl.id,pl,pl.nombre,`<span class="m">${esc([pl.seccion,pl.nivel].filter(Boolean).join(' · '))}</span><span class="m">${pl.numero?'Plano '+esc(pl.numero)+' · ':''}${fmtDate(pl.fecha)} · ${pl.elems.length} elementos</span>`)).join('')||`<div class="empty" style="grid-column:1/-1"><h3 style="color:var(--ink);margin:0 0 6px">¿Qué quieres hacer?</h3><p style="margin:0 0 16px">Este proyecto todavía no tiene planos. Puedes empezar por cualquiera; lo demás queda en las pestañas de arriba.</p><div class="acts" style="max-width:640px;margin:0 auto"><button class="btn pri" data-ir="plano">Dibujar un plano</button><button class="btn" data-ir="obra">Partidas y avance</button><button class="btn" data-ir="rep">Reporte de fotos</button></div></div>`;
+  $('#pList').querySelectorAll('[data-ir]').forEach(b=>b.onclick=()=>({plano:()=>$('#pNew').click(),obra:openObra,rep:openRep})[b.dataset.ir]());
   drawThumbs($('#pList'),id=>P.planos.find(x=>x.id===id));
 }
 $('#pBack').onclick=goHome;
